@@ -1,9 +1,9 @@
 import streamlit as st
 import requests
 import os
-from openai import OpenAI
+from groq import Groq
 
-client = OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
+client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
 
 st.set_page_config(
     page_title="Roast My GitHub",
@@ -125,7 +125,7 @@ if submitted and username.strip():
             prompt = build_roast_prompt(data)
             try:
                 response = client.chat.completions.create(
-                    model="gpt-4o",
+                    model="llama3-8b-8192",
                     messages=[{"role": "user", "content": prompt}],
                     max_tokens=800,
                     temperature=1,
