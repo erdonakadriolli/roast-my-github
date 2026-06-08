@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "eStqMISQR6MvJfjOLMh8Y"
+uri = "file://README.md"
+type = "text"
+title = "Roast My GitHub — README.md"
