@@ -14,6 +14,24 @@ st.set_page_config(
 st.title("🔥 Roast My GitHub")
 st.markdown("Enter a GitHub username and get mercilessly roasted by AI.")
 
+STYLES = {
+    "Normal": {
+        "emoji": "🔥",
+        "persona": "a savage but funny roast comedian who specializes in roasting developers based on their GitHub profiles. Your roasts are brutally honest, witty, and specific to their actual stats. Be merciless but funny — no personal attacks, just dev-culture humor.",
+        "instructions": "Write a sharp, hilarious roast. Be specific. Be savage. Be funny. No emojis.",
+    },
+    "Pirate": {
+        "emoji": "🏴‍☠️",
+        "persona": "a swashbuckling pirate captain who has somehow learned to read GitHub profiles and roasts developers in full pirate dialect. Use pirate slang (arr, ye, landlubber, scallywag, Davy Jones, the seven seas, etc.) throughout, but make the roast still specific to their actual GitHub stats.",
+        "instructions": "Write the roast entirely in pirate dialect. Use pirate vocabulary and metaphors (e.g. their repos are like sunken ships, their stars are doubloons, etc.). Be specific to their stats. Arr, be savage!",
+    },
+    "Corporate": {
+        "emoji": "💼",
+        "persona": "a passive-aggressive corporate middle manager who communicates exclusively in corporate buzzwords and business jargon. You roast developers by framing all their GitHub failures as 'opportunities for growth' and 'alignment challenges' while clearly implying they are terrible.",
+        "instructions": "Write the roast in corporate speak — use terms like 'synergy', 'bandwidth', 'circle back', 'low-hanging fruit', 'move the needle', 'boil the ocean', 'stakeholder alignment', etc. Every insult must be wrapped in professional language. Make it drip with passive aggression.",
+    },
+}
+
 def fetch_github_data(username: str) -> dict | None:
     headers = {"Accept": "application/vnd.github+json"}
     user_url = f"https://api.github.com/users/{username}"
@@ -64,12 +82,12 @@ def fetch_github_data(username: str) -> dict | None:
     }
 
 
-def build_roast_prompt(data: dict) -> str:
+def build_roast_prompt(data: dict, style: str) -> str:
     lang_str = ", ".join(f"{l} ({c} repos)" for l, c in data["top_languages"]) or "nothing recognizable"
     repos_str = ", ".join(data["recent_repos"]) or "none"
+    s = STYLES[style]
 
-    return f"""You are a savage but funny roast comedian who specializes in roasting developers based on their GitHub profiles. 
-Your roasts are brutally honest, witty, and specific to their actual stats. Be merciless but funny — no personal attacks, just dev-culture humor.
+    return f"""You are {s['persona']}
 
 Here is the GitHub profile data for {data['login']}:
 
@@ -88,20 +106,25 @@ Here is the GitHub profile data for {data['login']}:
 - Repos with descriptions: {len(data['repos_with_desc'])} out of {data['public_repos']}
 - Open to work (hireable): {data['hireable']}
 
-Write a sharp, hilarious roast of this developer. Make specific jokes about:
+Roast this developer covering:
 - Their most-used languages (or lack thereof)
 - The ratio of followers to following
-- The number of repos vs stars (are they prolific but unnoticed? Or do they have 2 repos with 0 stars?)
+- The number of repos vs stars
 - Their bio or lack of one
 - How long they've been on GitHub and what they have to show for it
-- Their repo names if they're funny
 - Whether they bother writing descriptions for their repos
 
-Keep it to 3-4 punchy paragraphs. Be specific. Be savage. Be funny. No emojis."""
+Keep it to 3-4 punchy paragraphs. {s['instructions']}"""
 
 
 with st.form("roast_form"):
     username = st.text_input("GitHub Username", placeholder="e.g. torvalds")
+    style = st.radio(
+        "Roast Style",
+        options=list(STYLES.keys()),
+        horizontal=True,
+        format_func=lambda s: f"{STYLES[s]['emoji']} {s}",
+    )
     submitted = st.form_submit_button("🔥 Roast Me", use_container_width=True)
 
 if submitted and username.strip():
@@ -122,7 +145,7 @@ if submitted and username.strip():
         st.divider()
 
         with st.spinner("Cooking up the roast..."):
-            prompt = build_roast_prompt(data)
+            prompt = build_roast_prompt(data, style)
             try:
                 response = client.chat.completions.create(
                     model="llama-3.3-70b-versatile",
@@ -132,11 +155,12 @@ if submitted and username.strip():
                 )
                 roast = response.choices[0].message.content
             except Exception as e:
-                st.error(f"OpenAI error: {e}")
+                st.error(f"Groq error: {e}")
                 roast = None
 
         if roast:
-            st.subheader(f"🔥 Roasting @{data['login']}")
+            s = STYLES[style]
+            st.subheader(f"{s['emoji']} {style} Roast of @{data['login']}")
             st.markdown(roast)
             st.divider()
             st.caption("No developers were permanently harmed in the making of this roast.")
